@@ -1,0 +1,55 @@
+# Two stages. Sim is the cheap gate and runs on every push and pull request.
+# Place-and-route plus the on-FPGA hash check runs only when a maintainer has
+# set the F2_RUNNER variable to the label of a self-hosted runner on the FPGA
+# Developer AMI, and only for main and for manual dispatches. Pull requests
+# never spend an F2 run.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  sim:
+    name: Sim
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Test the reference and simulate the submission
+        run: |
+          cargo fmt --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+          ./scripts/sim.sh
+
+  board:
+    name: Place, route, and board
+    needs: sim
+    if: vars.F2_RUNNER != '' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    runs-on: ${{ vars.F2_RUNNER }}
+    timeout-minutes: 240
+    concurrency:
+      group: f2-board
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build an AFI and check the hash on the FPGA
+        run: ./scripts/board/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: board-reports
+          path: |
+            board-util.rpt
+            board-timing.rpt
+            board/afi_id.txt
+          if-no-files-found: ignore

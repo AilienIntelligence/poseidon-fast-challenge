@@ -1,0 +1,8 @@
+/target
+sim/vectors.svh
+sim/tb.vvp
+board-util.rpt
+board-timing.rpt
+board/afi_id.txt
+*.vcd
+.DS_Store

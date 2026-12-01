@@ -1,0 +1,2 @@
+name = "Reference sequential Poseidon2"
+note = "One Goldilocks multiply per cycle. Correct, not fast. Replace submission/poseidon2_core.sv."
