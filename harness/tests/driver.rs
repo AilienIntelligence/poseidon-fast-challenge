@@ -16,8 +16,11 @@ fn reference_driver_satisfies_the_checker() {
 
 #[test]
 fn checker_rejects_a_wrong_answer() {
-    let err = check_driver("printf '%s\\n' '0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000'")
-        .expect_err("wrong answer");
+    let zeros = ["0000000000000000"; 12].join(" ");
+    // Stay open and answer. A command that prints once and exits races the
+    // first write and dies with a broken pipe before the mismatch is checked.
+    let command = format!("while IFS= read -r _line; do printf '%s\\n' '{zeros}'; done");
+    let err = check_driver(&command).expect_err("wrong answer");
     assert!(err.contains("mismatch"), "{err}");
 }
 
