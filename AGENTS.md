@@ -33,4 +33,6 @@ Lowercase hex, 16 digits, single spaces, no other text. `harness board` checks t
 
 ## Working on this repo
 
+These repositories use SHA-256. `actions/checkout` before v6.0.3 initializes a SHA-1 clone and the fetch fails. Stay on v7.
+
 `cargo test --workspace` and `./scripts/sim.sh` are the local gate. `poseidon2_const.svh` is generated. Change the constants in `reference` and run `cargo run -p poseidon-harness -- constants --write submission/poseidon2_const.svh`. The sim job checks the file back against the generator.
